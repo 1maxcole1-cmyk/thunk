@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thunk: knock on your MacBook</title>
+<meta name="description" content="Thunk turns knocks on your MacBook into shortcuts. Knock twice to play or pause, three times for Mission Control. Free.">
+<meta property="og:title" content="Thunk: knock on your MacBook">
+<meta property="og:description" content="Knock twice to play or pause, three times for Mission Control, or set up your own. Free for Mac.">
+<meta property="og:image" content="/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ECEDEF">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ECEDEF;
+    --bg-lower: #E3E5E9;
+    --ink: #1A1C21;
+    --ink-soft: #545964;
+    --rule: #CBCED5;
+    --laptop: #2B303A;
+    --laptop-edge: #3A404C;
+    --key: #1C2027;
+    --key-top: #232831;
+    --hot-1: #FF9140;
+    --hot-2: #EE3468;
+    --hot-text: #C21F4C;
+    --radius-l: 28px;
+    --radius-m: 14px;
+    --measure: 34rem;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    font-variation-settings: "wdth" 100;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--hot-text); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible, [role="button"]:focus-visible {
+    outline: 3px solid var(--hot-2);
+    outline-offset: 3px;
+  }
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.86em;
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.1em 0.4em;
+    overflow-wrap: anywhere;
+  }
+
+  /* A macOS-style menu bar, where Thunk itself lives. */
+  .menubar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0 16px;
+    font-size: 0.82rem;
+    background: rgba(246, 247, 249, 0.72);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+  .menubar strong { font-weight: 700; }
+  .menubar .spacer { flex: 1; }
+  .menubar .glyph { display: block; width: 18px; height: 18px; color: var(--ink); }
+  .menubar .glyph .outer { opacity: 0; transition: opacity 120ms; }
+  .menubar .glyph.flash .outer { opacity: 1; }
+  .menubar .muted { color: var(--ink-soft); }
+
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 16px; }
+
+  /* Hero */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    gap: 56px;
+    align-items: center;
+    padding: 72px 0 88px;
+  }
+  h1 {
+    margin: 0 0 22px;
+    font-size: clamp(3rem, 6vw, 5.5rem);
+    line-height: 0.9;
+    font-weight: 800;
+    font-variation-settings: "wdth" 78, "opsz" 96;
+    letter-spacing: -0.025em;
+  }
+  h1.jolt { animation: jolt 170ms ease-out; }
+  @keyframes jolt {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(3px, -2px); }
+    55% { transform: translate(-2px, 1px); }
+    100% { transform: translate(0, 0); }
+  }
+  p { text-wrap: pretty; }
+  h2, h3 { text-wrap: balance; }
+  .lede { margin: 0 0 30px; max-width: var(--measure); font-size: 1.2rem; color: var(--ink-soft); }
+  .download {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 26px 15px 18px;
+    border-radius: 999px;
+    border: 0;
+    font: inherit;
+    font-weight: 700;
+    font-size: 1.12rem;
+    color: #fff;
+    text-decoration: none;
+    background: linear-gradient(120deg, var(--hot-1), var(--hot-2));
+    box-shadow: 0 10px 26px -12px rgba(238, 52, 104, 0.8);
+    cursor: pointer;
+  }
+  .download img { width: 30px; height: 30px; border-radius: 7px; background: rgba(255,255,255,0.15); }
+  .download:hover { filter: brightness(1.05); }
+  .download[aria-disabled="true"] {
+    background: var(--rule);
+    color: var(--ink-soft);
+    box-shadow: none;
+    cursor: default;
+    filter: none;
+  }
+  .fineprint { margin: 16px 0 0; font-size: 0.9rem; color: var(--ink-soft); max-width: var(--measure); }
+
+  /* The knock demo */
+  .demo { position: relative; }
+  .demo-hint { margin: 0 0 14px; font-size: 0.95rem; color: var(--ink-soft); text-align: center; }
+  .laptop {
+    position: relative;
+    aspect-ratio: 1.42;
+    border-radius: var(--radius-l);
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,0.07), transparent 60%),
+      var(--laptop);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.08),
+      inset 0 0 0 1px var(--laptop-edge),
+      0 30px 60px -30px rgba(20, 24, 33, 0.55);
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 380ms cubic-bezier(.2,.8,.2,1);
+  }
+  .laptop.mission { transform: scale(0.86); }
+  .keyboard {
+    position: absolute;
+    left: 12.5%;
+    right: 12.5%;
+    top: 7%;
+    height: 47%;
+    display: grid;
+    grid-template-rows: 0.65fr repeat(5, 1fr);
+    gap: 3.2%;
+    padding: 1.6%;
+    border-radius: 10px;
+    background: var(--key);
+  }
+  .row { display: flex; gap: 1.1%; }
+  .key { flex: 1; border-radius: 4px; background: var(--key-top); box-shadow: inset 0 -1px 0 rgba(0,0,0,0.35); }
+  .key.w15 { flex: 1.5; } .key.w18 { flex: 1.8; } .key.w22 { flex: 2.25; } .key.w55 { flex: 5.6; }
+  .speaker {
+    position: absolute;
+    top: 7%;
+    height: 47%;
+    width: 7%;
+    background-image: radial-gradient(circle, rgba(0,0,0,0.45) 1px, transparent 1.5px);
+    background-size: 7px 7px;
+    opacity: 0.7;
+  }
+  .speaker.left { left: 3%; } .speaker.right { right: 3%; }
+  .trackpad {
+    position: absolute;
+    left: 30%;
+    right: 30%;
+    top: 59%;
+    bottom: 7%;
+    border-radius: 12px;
+    background: #323845;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .ripple {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    margin: -60px 0 0 -60px;
+    border-radius: 50%;
+    pointer-events: none;
+    border: 3px solid var(--hot-1);
+    animation: ripple 750ms cubic-bezier(.15,.7,.3,1) forwards;
+  }
+  .ripple.second { border-color: var(--hot-2); animation-delay: 110ms; transform: scale(0.1); opacity: 0; }
+  .ripple.dot {
+    width: 22px; height: 22px; margin: -11px 0 0 -11px;
+    border: 0;
+    background: #fff;
+    animation: dot 520ms ease-out forwards;
+  }
+  @keyframes ripple {
+    0% { transform: scale(0.1); opacity: 1; }
+    100% { transform: scale(2.3); opacity: 0; }
+  }
+  @keyframes dot {
+    0% { transform: scale(1.4); opacity: 1; }
+    100% { transform: scale(0.5); opacity: 0; }
+  }
+  .mission-label {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: clamp(1.1rem, 2.6vw, 1.6rem);
+    letter-spacing: -0.01em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms;
+  }
+  .laptop.mission .mission-label { opacity: 1; }
+
+  .readout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 18px;
+    padding: 12px 16px;
+    border-radius: var(--radius-m);
+    background: #fff;
+    border: 1px solid var(--rule);
+    min-height: 54px;
+  }
+  .readout .result { font-weight: 700; }
+  .readout .result.idle { font-weight: 400; color: var(--ink-soft); }
+  .player { display: inline-flex; align-items: center; gap: 8px; font-size: 0.92rem; color: var(--ink-soft); white-space: nowrap; }
+  .player svg { width: 14px; height: 14px; }
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+  }
+  .legend li { padding: 6px 10px; border-left: 2px solid var(--rule); }
+  .legend li.on { border-left-color: var(--hot-2); color: var(--ink); }
+  .legend b { display: block; color: var(--ink); font-weight: 700; }
+
+  /* Sections */
+  section.band { padding: 80px 0; border-top: 1px solid var(--rule); }
+  section.band.lower { background: var(--bg-lower); }
+  h2 {
+    margin: 0 0 28px;
+    font-size: clamp(2rem, 4.2vw, 3rem);
+    line-height: 1;
+    font-weight: 800;
+    font-variation-settings: "wdth" 82, "opsz" 72;
+    letter-spacing: -0.02em;
+  }
+  .split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; }
+  .split .side p { margin: 0; color: var(--ink-soft); max-width: 22rem; }
+
+  .abilities {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+  }
+  .abilities li { padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 1.12rem; }
+  .abilities li span { display: block; font-size: 0.92rem; color: var(--ink-soft); }
+
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  .steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 30px 64px;
+    max-width: 40rem;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: -4px;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    font-weight: 800;
+    font-size: 1.1rem;
+  }
+  .steps li:last-child { padding-bottom: 0; }
+  .steps h3 { margin: 0 0 4px; font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
+  .steps p { margin: 0; color: var(--ink-soft); }
+  .after { margin: 34px 0 0 64px; max-width: 40rem; }
+
+  details { border-bottom: 1px solid var(--rule); max-width: 44rem; }
+  details:first-of-type { border-top: 1px solid var(--rule); }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 18px 36px 18px 0;
+    font-weight: 700;
+    font-size: 1.12rem;
+    position: relative;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "";
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin-top: -7px;
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    transform: rotate(45deg);
+    transition: transform 160ms;
+  }
+  details[open] summary::after { transform: rotate(225deg); margin-top: -2px; }
+  details p { margin: 0 0 18px; color: var(--ink-soft); max-width: 40rem; }
+
+  footer { padding: 40px 0 56px; border-top: 1px solid var(--rule); font-size: 0.92rem; color: var(--ink-soft); }
+  footer p { margin: 0 0 6px; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; padding: 44px 0 64px; }
+    .split { grid-template-columns: 1fr; gap: 20px; }
+  }
+  @media (max-width: 560px) {
+    .abilities { grid-template-columns: 1fr; }
+    .legend { grid-template-columns: 1fr; }
+    .legend li { padding: 4px 10px; }
+    .steps li { padding-left: 54px; }
+    .after { margin-left: 0; }
+    .menubar .hide-small { display: none; }
+    .readout { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .laptop { border-radius: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    h1.jolt { animation: none; }
+    .ripple { animation-duration: 1ms; }
+    .laptop { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="menubar" aria-hidden="true">
+  <strong>Thunk</strong>
+  <span class="spacer"></span>
+  <svg class="glyph" id="menuGlyph" viewBox="0 0 18 18">
+    <circle cx="9" cy="9" r="2.6" fill="currentColor"/>
+    <circle cx="9" cy="9" r="5.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
+    <circle class="outer" cx="9" cy="9" r="8.4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+  </svg>
+  <span id="clock" class="hide-small"></span>
+</div>
+
+<main>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1 id="headline">Knock on<br>your MacBook.</h1>
+        <p class="lede">Thunk turns knocks into shortcuts. Knock twice to play or pause your music, three times for Mission Control, or set up your own: open apps, take screenshots, lock your screen.</p>
+        <a class="download" id="download" href="/Thunk.zip" download>
+          <img src="/favicon.svg" alt="">
+          <span id="downloadLabel">Download Thunk</span>
+        </a>
+        <p class="fineprint" id="fineprint">Free. For MacBooks with an M2 chip or newer, plus M1 Pro and M1 Max, on macOS 13 or later.</p>
+        <p class="fineprint" id="phoneNote" hidden>On your phone? Open this page on your MacBook to download it.</p>
+      </div>
+
+      <div class="demo">
+        <p class="demo-hint" id="demoHint">Try it: click the palm rest once, twice, or three times.</p>
+        <div class="laptop" id="laptop" role="button" tabindex="0" aria-describedby="demoHint"
+             aria-label="MacBook palm rest. Press to knock.">
+          <div class="speaker left"></div>
+          <div class="speaker right"></div>
+          <div class="keyboard" id="keyboard"></div>
+          <div class="trackpad"></div>
+          <div class="mission-label">Mission Control</div>
+        </div>
+        <div class="readout">
+          <span class="result idle" id="result" aria-live="polite">Waiting for a knock</span>
+          <span class="player" id="player">
+            <svg id="playerIcon" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>
+            <span id="playerText">Music paused</span>
+          </span>
+        </div>
+        <ul class="legend" id="legend">
+          <li data-count="1"><b>Once</b>Nothing yet, you pick</li>
+          <li data-count="2"><b>Twice</b>Play / Pause</li>
+          <li data-count="3"><b>Three times</b>Mission Control</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <section class="band lower" aria-labelledby="can-do">
+    <div class="wrap split">
+      <div class="side">
+        <h2 id="can-do">What a knock can do</h2>
+        <p>Give single, double and triple knocks their own job in Thunk's settings, plus one more for each edge of your MacBook.</p>
+      </div>
+      <ul class="abilities">
+        <li>Play, pause and skip<span>Works with Spotify, Music, YouTube and anything else using the media keys</span></li>
+        <li>Mute or change volume<span>Same as pressing the volume keys</span></li>
+        <li>Take a screenshot<span>The whole screen, an area you drag to select, or the screenshot toolbar</span></li>
+        <li>Lock your screen<span>Walk away with one knock</span></li>
+        <li>Mission Control<span>See all your windows</span></li>
+        <li>Switch desktops<span>Jump to the next or previous space</span></li>
+        <li>Open an app or website<span>Any app in your Applications folder, any link</span></li>
+        <li>Run a Shortcut or command<span>For when you want to get fancy</span></li>
+        <li>Knock on the edges<span>Tap the left or right side of your MacBook to give each one its own job</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="install">
+    <div class="wrap split">
+      <div class="side">
+        <h2 id="install">Installing it</h2>
+        <p>Takes about two minutes. Your Mac asks a few questions the first time because Thunk isn't from the App Store.</p>
+      </div>
+      <div>
+        <ol class="steps">
+          <li>
+            <h3>Download Thunk.zip and open it</h3>
+            <p>Double-click the zip in your Downloads, then drag Thunk into your Applications folder.</p>
+          </li>
+          <li>
+            <h3>Open Thunk and close the warning</h3>
+            <p>Your Mac blocks it the first time because it can't verify apps from outside the App Store. Click Done or OK, not Move to Trash.</p>
+          </li>
+          <li>
+            <h3>Click Open Anyway in System Settings</h3>
+            <p>Go to System Settings, then Privacy &amp; Security, and scroll down to the message about Thunk. Click Open Anyway and confirm with your password or Touch ID. You only do this once.</p>
+          </li>
+          <li>
+            <h3>Allow Input Monitoring if asked</h3>
+            <p>Some Macs ask for this before Thunk can read the motion sensor, because macOS files it under input devices. Switch Thunk on, and if your Mac offers to quit and reopen it, say yes. Thunk never reads what you type.</p>
+          </li>
+          <li>
+            <h3>Say yes to the last couple of questions</h3>
+            <p>The first time a knock presses a key for you, like Play/Pause, your Mac asks about Accessibility. The first knock screenshot asks about Screen Recording instead. Switch Thunk on in whichever list opens, and if your Mac offers to quit and reopen it, say yes.</p>
+          </li>
+        </ol>
+        <p class="after">That's it. The ripple icon in your menu bar means Thunk is listening. Click it to pause, or open Settings to change what each knock does and how hard you need to knock.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band lower" aria-labelledby="questions">
+    <div class="wrap split">
+      <div class="side">
+        <h2 id="questions">Questions</h2>
+      </div>
+      <div>
+        <details>
+          <summary>Will it work on my Mac?</summary>
+          <p>You need a MacBook Air or MacBook Pro with an M2 chip or newer, or one with an M1 Pro or M1 Max. Those have the motion sensor Thunk listens to. The original M1 MacBook Air, the 13-inch M1 MacBook Pro, desktop Macs and Intel Macs don't have it. To check yours, open the Apple menu and choose About This Mac.</p>
+        </details>
+        <details>
+          <summary>Why does my Mac warn me about it?</summary>
+          <p>Apple charges developers $99 a year to sign apps so they open without a warning. Thunk is a free side project, so it skips that. If you're comfortable with Terminal, this clears the warning instead of going through System Settings: <code>xattr -dr com.apple.quarantine /Applications/Thunk.app</code></p>
+        </details>
+        <details>
+          <summary>Does it know what I'm typing?</summary>
+          <p>No. It checks when you last pressed a key or clicked, so typing doesn't count as a knock, but never which key. Nothing leaves your Mac. Thunk doesn't connect to the internet at all.</p>
+        </details>
+        <details>
+          <summary>It goes off when I type or bump the desk</summary>
+          <p>Click the menu bar icon, open Settings, and slide Sensitivity toward Hard knocks. The meter there shows how hard every bump was and where the cutoff sits.</p>
+        </details>
+        <details>
+          <summary>It doesn't notice my knocks</summary>
+          <p>Slide Sensitivity toward Light taps and knock on the palm rest next to the trackpad while watching the meter. If the meter never moves at all, make sure Thunk is switched on in System Settings under Privacy &amp; Security, then Input Monitoring, and restart Thunk.</p>
+        </details>
+        <details>
+          <summary>Does it drain my battery?</summary>
+          <p>A little. Thunk reads the sensor around 800 times a second so it doesn't miss a quick knock. You can pause it from the menu bar whenever you like.</p>
+        </details>
+        <details>
+          <summary>How do I uninstall it?</summary>
+          <p>Click the menu bar icon, choose Quit Thunk, then drag Thunk from Applications to the Trash.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Thunk is a free side project by Maddox. Share it with whoever you want.</p>
+    <p>Reading the MacBook's hidden motion sensor was figured out by <a href="https://github.com/olvvier/apple-silicon-accelerometer">apple-silicon-accelerometer</a> and <a href="https://github.com/chipcolate/yamete">yamete</a>.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // Download button: shows the real version and size once a build has been published.
+  var download = document.getElementById("download");
+  var label = document.getElementById("downloadLabel");
+  var fineprint = document.getElementById("fineprint");
+  fetch("/release.json", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
+    .then(function (release) {
+      var size = release.sizeKB >= 1024 ? (release.sizeKB / 1024).toFixed(1) + " MB" : release.sizeKB + " KB";
+      fineprint.textContent = "Free. Version " + release.version + ", " + size + ". For MacBooks with an M2 chip or newer, plus M1 Pro and M1 Max, on macOS 13 or later.";
+    })
+    .catch(function () {
+      download.setAttribute("aria-disabled", "true");
+      download.removeAttribute("href");
+      download.removeAttribute("download");
+      label.textContent = "Download coming soon";
+    });
+
+  // Phones can't run it, so point people at their Mac, and say "tap" instead of "click".
+  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+    document.getElementById("phoneNote").hidden = false;
+  }
+  if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+    document.getElementById("demoHint").textContent = "Try it: tap the palm rest once, twice, or three times.";
+  }
+
+  // Menu bar clock, like the real one.
+  var clock = document.getElementById("clock");
+  function tick() {
+    var now = new Date();
+    clock.textContent = now.toLocaleDateString(undefined, { weekday: "short" }) + " " +
+      now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  }
+  tick();
+  setInterval(tick, 15000);
+
+  // Keyboard drawing.
+  var rows = [
+    { keys: 14, wide: {} },
+    { keys: 14, wide: { 13: "w15" } },
+    { keys: 14, wide: { 0: "w15" } },
+    { keys: 13, wide: { 0: "w18", 12: "w18" } },
+    { keys: 12, wide: { 0: "w22", 11: "w22" } },
+    { keys: 10, wide: { 4: "w55" } }
+  ];
+  var keyboard = document.getElementById("keyboard");
+  rows.forEach(function (row) {
+    var el = document.createElement("div");
+    el.className = "row";
+    for (var i = 0; i < row.keys; i++) {
+      var key = document.createElement("span");
+      key.className = "key" + (row.wide[i] ? " " + row.wide[i] : "");
+      el.appendChild(key);
+    }
+    keyboard.appendChild(el);
+  });
+
+  // The knock demo: same counting rule as the app. Knocks less than 0.4 s apart
+  // are one sequence; a third knock finishes it right away.
+  var laptop = document.getElementById("laptop");
+  var headline = document.getElementById("headline");
+  var glyph = document.getElementById("menuGlyph");
+  var result = document.getElementById("result");
+  var playerText = document.getElementById("playerText");
+  var playerIcon = document.getElementById("playerIcon");
+  var legendItems = document.querySelectorAll("#legend li");
+  var names = { 1: "Single knock", 2: "Double knock", 3: "Triple knock" };
+  var actions = { 1: "nothing set", 2: "Play / Pause", 3: "Mission Control" };
+  var count = 0, timer = null, playing = false;
+
+  function ripple(x, y) {
+    ["", " second", " dot"].forEach(function (extra) {
+      var r = document.createElement("span");
+      r.className = "ripple" + extra;
+      r.style.left = x + "px";
+      r.style.top = y + "px";
+      r.addEventListener("animationend", function () { r.remove(); });
+      laptop.appendChild(r);
+    });
+    headline.classList.remove("jolt");
+    void headline.offsetWidth;
+    headline.classList.add("jolt");
+    glyph.classList.add("flash");
+    setTimeout(function () { glyph.classList.remove("flash"); }, 350);
+  }
+
+  function finish() {
+    clearTimeout(timer);
+    var n = count;
+    count = 0;
+    if (!n) return;
+    result.classList.remove("idle");
+    result.textContent = names[n] + ": " + actions[n];
+    legendItems.forEach(function (li) { li.classList.toggle("on", Number(li.dataset.count) === n); });
+    if (n === 2) {
+      playing = !playing;
+      playerText.textContent = playing ? "Music playing" : "Music paused";
+      playerIcon.innerHTML = playing
+        ? '<path d="M3 1.5h3v11H3zM8 1.5h3v11H8z" fill="currentColor"/>'
+        : '<path d="M3 1.5v11l9-5.5z" fill="currentColor"/>';
+    } else if (n === 3) {
+      laptop.classList.add("mission");
+      setTimeout(function () { laptop.classList.remove("mission"); }, 900);
+    }
+  }
+
+  function knock(x, y) {
+    ripple(x, y);
+    count += 1;
+    clearTimeout(timer);
+    if (count >= 3) { finish(); return; }
+    timer = setTimeout(finish, 400);
+  }
+
+  laptop.addEventListener("pointerdown", function (e) {
+    var box = laptop.getBoundingClientRect();
+    var scale = box.width / laptop.offsetWidth || 1;
+    knock((e.clientX - box.left) / scale, (e.clientY - box.top) / scale);
+  });
+  laptop.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (e.repeat) return;
+      knock(laptop.offsetWidth / 2, laptop.offsetHeight * 0.78);
+    }
+  });
+})();
+</script>
+</body>
+</html>

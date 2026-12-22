@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>__NAME__</string>
+	<key>CFBundleExecutable</key>
+	<string>__NAME__</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>__BUNDLE_ID__</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>__NAME__</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>__VERSION__</string>
+	<key>CFBundleVersion</key>
+	<string>__BUILD__</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>__MIN_MACOS__</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Thunk uses System Events to press keys, like Control-Arrow to switch desktops, when you knock.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Thunk saves the screenshots you take by knocking here, where your Mac saves screenshots.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Thunk saves the screenshots you take by knocking here, where your Mac saves screenshots.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Thunk saves the screenshots you take by knocking here, where your Mac saves screenshots.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Free to use and share.</string>
+</dict>
+</plist>

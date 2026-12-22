@@ -1,0 +1,7 @@
+build/
+site/Thunk.zip
+site/release.json
+site/.vercel/
+.env*
+.DS_Store
+logs/
