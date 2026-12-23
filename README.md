@@ -55,3 +55,7 @@ the quickest way to tune sensitivity on a particular Mac and desk.
 The sensor's location, report format and wake-up sequence were worked out by
 [olvvier/apple-silicon-accelerometer](https://github.com/olvvier/apple-silicon-accelerometer)
 and [chipcolate/yamete](https://github.com/chipcolate/yamete).
+
+## License
+
+[MIT](LICENSE)
